@@ -1,0 +1,21 @@
+import joblib, pandas as pd, streamlit as st
+st.set_page_config(page_title="Iraq Dust Storm Predictor", page_icon="🌪️")
+model = joblib.load("dust_model.joblib")
+lang = st.sidebar.radio("Language / اللغة", ["English", "العربية"])
+T = (lambda en, ar: en if lang == "English" else ar)
+st.title(T("🌪️ Iraq Dust Storm Predictor", "🌪️ التنبؤ بالعواصف الترابية في العراق"))
+gov = st.selectbox(T("Governorate", "المحافظة"), ["Baghdad", "Basra", "Anbar", "Nineveh", "Dhi Qar"])
+c1, c2 = st.columns(2)
+temp = c1.slider(T("Temperature (°C)", "درجة الحرارة"), 0, 60, 38)
+hum = c1.slider(T("Humidity (%)", "الرطوبة"), 0, 100, 27)
+wind = c1.slider(T("Wind speed (km/h)", "سرعة الرياح"), 0, 100, 25)
+pres = c2.slider(T("Pressure (hPa)", "الضغط"), 980, 1030, 1007)
+ndvi = c2.slider("NDVI", 0.0, 1.0, 0.2, 0.01)
+pm10 = c2.slider("PM10 (µg/m³)", 0, 1200, 400)
+X = pd.DataFrame([dict(Governorate=gov, Temperature_C=temp, Humidity_Pct=hum, Wind_Speed_kmh=wind,
+                       Pressure_hPa=pres, NDVI_Index=ndvi, PM10_ug_m3=pm10)])
+p = model.predict_proba(X)[0, 1]
+st.metric(T("Dust-storm probability", "احتمال حدوث عاصفة ترابية"), f"{p:.0%}")
+st.progress(float(p))
+if p >= 0.5: st.error(T("⚠️ High risk of a dust wave", "⚠️ خطر مرتفع لموجة غبار"))
+else: st.success(T("✅ Stable conditions", "✅ أجواء مستقرة"))
